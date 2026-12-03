@@ -5,13 +5,15 @@ import { carStatusText, dateLong } from "../format";
 import { Badge, Button, Callout, Disclosure, MapPanel, SegmentedControl, Skeleton, Switch, riskLevel } from "../ui";
 import { landGrabStops } from "./MapView";
 
-const DRIVER_LABEL: Record<string, string> = {
-  old_frontier: "x_old_frontier",
-  road: "x_road",
-  forest: "x_forest",
-  indigenous: "x_indigenous",
-  public_pa: "x_public_pa",
-};
+// Causes, with the cell's own value, so a contribution reads in plain words.
+const DRIVERS: { key: string; label: (c: CellCols) => string }[] = [
+  { key: "old_frontier", label: (c) => `Clearing 3–5 years ago, ${km(c.old_frontier_km)} away` },
+  { key: "road", label: (c) => `Nearest road ${km(c.road_km)} away` },
+  { key: "forest", label: (c) => `Forest left: ${pct(Number(c.forest_frac ?? 0))}` },
+  { key: "indigenous", label: (c) => (Number(c.indigenous_frac ?? 0) > 0.05 ? `Indigenous land on ${pct(Number(c.indigenous_frac))}` : "Outside indigenous land") },
+  { key: "public_pa", label: (c) => (Number(c.public_pa_frac ?? 0) > 0.05 ? `Public protected area on ${pct(Number(c.public_pa_frac))}` : "Outside public protected areas") },
+];
+const km = (v: unknown) => (v === undefined || v === null ? "?" : `${Number(v) < 10 ? Number(v).toFixed(1) : Math.round(Number(v))} km`);
 
 /* Legend and controls --------------------------------------------------------- */
 export function LandGrabLegend({ meta, visible, onVisible, measure, onMeasure, open, onOpenChange, onFocus }: {
@@ -134,14 +136,14 @@ function CellBody({ cell, meta }: { cell: CellProps; meta: LandGrabMeta }) {
   const c: CellCols = cell.cols ? JSON.parse(cell.cols) : {};
   const n = (k: string) => Number(c[k] ?? 0);
   const contributions = [
-    ...Object.entries(DRIVER_LABEL).map(([k, key]) => ({ label: meta.labels[key] ?? k, value: n(`c_${k}`), kind: "cause" })),
+    ...DRIVERS.map((d) => ({ label: d.label(c), value: n(`c_${d.key}`), kind: "cause" })),
     { label: "Neighbourhood (~250 km² around it)", value: n("block_effect"), kind: "cause" },
     ...meta.evidence.map((k) => ({ label: meta.labels[k] ?? k, value: n(`llr_${k}`), kind: "evidence" })),
   ].filter((x) => Math.abs(x.value) >= 0.05).sort((a, b) => Math.abs(b.value) - Math.abs(a.value));
   const max = Math.max(1, ...contributions.map((x) => Math.abs(x.value)));
   return (
     <>
-      <div className="text-xs text-muted">H3 {cell.h3}{c.main_car_id ? ` · CAR ${c.main_car_id}` : " · no CAR claim"}</div>
+      <div className="text-xs text-muted lg-evidence__id">H3 cell {cell.h3}<br />{c.main_car_id ? `CAR ${c.main_car_id}` : "No CAR claim"}</div>
       <Verdict label="Land grab" value={cell.p_grab} lo={cell.p_grab_lo} hi={cell.p_grab_hi} />
       <div className="text-sm">
         Before evidence (causes only): {pct(cell.p_prior ?? 0)}.
