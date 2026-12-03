@@ -105,3 +105,19 @@ npm run check:contrast   # WCAG AA check of semantic colour pairs
 
 Stack: React 19, TypeScript, Vite, MapLibre GL, PMTiles, React Router, lucide icons,
 Inter + Outfit (self-hosted).
+
+## Land grab model (research preview)
+
+The map can show the land grab and deforestation model (`tabush.risk.land_grab`) as H3
+cells from PostGIS, drawn by Martin. Run the model and start the services:
+
+```sh
+docker compose up -d db martin                       # PostGIS + h3-pg :5432, Martin :3000
+uv run python -m tabush.risk.land_grab               # needs POSTGIS_URL in ../.env
+npm run dev                                          # Vite proxies /martin to localhost:3000
+```
+
+The app reads `land_grab.json` (run, inputs, validation) from `TABUSH_TILES_URL` and tiles
+from `TABUSH_MARTIN_URL` (default `/martin`; set `TABUSH_MARTIN_TARGET` to proxy elsewhere).
+Without either, the panel stays hidden. Click a cell for its evidence panel; every panel folds
+to its title, and H hides them all. Details: [docs/land-grab-model.md](../docs/land-grab-model.md).

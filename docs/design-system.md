@@ -107,7 +107,7 @@ paint) are mirrored in `tokens.ts`; keep both in sync.
 | `Meter`, `riskLevel` | 0–1 scores with a word (Very low … Very high). |
 | `SegmentedControl` | Switching a view mode (2–4 options). |
 | `Switch` | Turning one thing on or off, such as a map layer. The hint carries source and snapshot date. |
-| `MapPanel` | A floating card over the map (legends, layer switches). Its title row folds it away; the map's "Hide panels" button or the H key hides every panel at once. Both choices are remembered. |
+| `MapPanel` | A floating card over the map (legends, layer switches, the evidence for a clicked cell). Its title row folds it away; the map's "Hide panels" button or the H key hides every panel at once. Both choices are remembered. Data panels open on the right so the legend column on the left stays put. |
 | `Disclosure` | Details on demand. |
 | `SearchInput`, `Select`, `Kbd` | Inputs; `/` shortcut built in. |
 | `EmptyState`, `Skeleton` | Nothing to show (say why and what next); loading. |

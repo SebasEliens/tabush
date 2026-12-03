@@ -18,8 +18,9 @@ Each item maps to one atomic commit. Move items to `CHANGELOG.md` when done.
 - [x] FUNAI indigenous lands (IBGE Census 2022 copy; FUNAI's own server for Brazil-hosted runs), shown on the web map as PMTiles
 - [x] CNUC protected areas, with public-domain categories per SNUC, shown on the web map
 - [ ] Territories: INCRA quilombolas and settlements, SFB CNFP public forests (both block non-Brazil IPs)
-- [ ] IBAMA embargoes (+ state list if available) and MTE *lista suja*
-- [ ] MapBiomas land use and Alerta; INPE PRODES/DETER
+- [x] IBAMA embargoes (federal; state list and MTE *lista suja* still to do)
+- [x] INPE PRODES yearly deforestation (Amazon biome)
+- [ ] MapBiomas land use and Alerta; INPE DETER
 - [ ] Each source: provenance columns, CRS guard, validity check, dated GeoParquet snapshot, load to PostGIS
 
 ## Milestone 2 — Overlaps and graph
@@ -48,6 +49,16 @@ Each item maps to one atomic commit. Move items to `CHANGELOG.md` when done.
 - [ ] AlphaEarth embeddings per parcel: `similar_parcels` tool and land-use gap filling
 - [ ] Company ownership chains from public CNPJ/QSA data (`tabush:Party`, `holdsRight`)
 - [ ] Export the semantic model as WrenAI MDL if the assistant moves server-side
+
+## Milestone 2c — Land grab and deforestation model (prototype done, see docs/land-grab-model.md)
+
+- [x] Hierarchical model with detection layer, backtest, baselines, held-out cases, calibration, fairness
+- [x] PostGIS + h3-pg + Martin, map layer with evidence panel
+- [ ] Undesignated public forest (SFB CNFP) and SIGEF titles as drivers/evidence (need a Brazil-hosted run)
+- [ ] Graph evidence: shared hashed owner with embargoed CARs, batch registrations (TypeDB)
+- [ ] OSM roads instead of BC250 2017; DETER alerts with cloud cover as detection covariate
+- [ ] Spatial block cross-validation; value of information per cell; "flagged by us" in the detection model
+- [ ] Legal review before any score reaches a customer
 
 ## Backlog
 
