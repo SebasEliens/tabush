@@ -12,7 +12,12 @@ plain OCI images that `compose.yaml` runs.
         ┌──────▼──────┐   /tiles, /open   ┌─────────────────────────┐
         │ tabush-web  ├──────────────────►│ Tigris bucket           │
         │ nginx :8080 │                   │ tabush-public (public)  │
-        └──────┬──────┘                   └────────────▲────────────┘
+        └──┬───┬──────┘                   └────────────▲────────────┘
+     /llm  │   │                                       │
+   ┌───────▼─────┐  session, usage  ┌──────────────┐   │
+   │ tabush-api  ├─────────────────►│ Supabase Auth│   │
+   │ :8000       ├──► Claude API    │ (São Paulo)  │   │
+   └─────────────┘                  └──────────────┘   │
      /martin   │ private network (.internal)           │ publish tiles/, open/
         ┌──────▼────────┐  SQL  ┌─────────────────┐    │
         │ tabush-martin ├──────►│ tabush-db       │◄───┤ POSTGIS_URL
@@ -28,6 +33,7 @@ plain OCI images that `compose.yaml` runs.
 |---|---|---|---|
 | `tabush-web` | `web/fly.toml` | yes, `https://tabush-web.fly.dev` | Stops when idle, starts on the next request. Proxies `/tiles` and `/open` to the bucket and `/martin` to Martin, so the browser sees one origin. |
 | `tabush-martin` | `docker/martin/fly.toml` | no | Publishes the `risk` schema as vector tiles. |
+| `tabush-api` | `docker/api/fly.toml` | no | The Claude gateway for "Ask the data" (`tabush.api.llm`): checks the Supabase session, counts requests per user per day, adds the API key. Deployed only when Supabase is configured. |
 | `tabush-db` | `docker/db/fly.toml` | no | Our own PostGIS + h3-pg image on a 10 GB encrypted volume with daily snapshots (14 days). |
 | `tabush-pipeline` | `docker/pipeline/Dockerfile` | no | No long-running Machine. Each ingest or model step is a one-off Machine with the `pipeline_data` volume (20 GB) at `/data`. |
 
@@ -53,6 +59,32 @@ Raw and derived data stay on the pipeline volume in São Paulo. Only `data/tiles
 
 The same script runs from a laptop with [flyctl](https://fly.io/docs/flyctl/install/)
 installed: `FLY_API_TOKEN=$(fly auth token) deploy/fly/deploy.sh [db] [martin] [web]`.
+
+## Sign-in (Supabase)
+
+With Supabase configured the whole app sits behind sign-in, and "Ask the data" works for
+signed-in users up to a daily cap. Without it the app is open and the assistant is off.
+Supabase holds only accounts and usage counts; map data stays in our PostGIS, because
+Supabase has no h3-pg.
+
+1. Create a project at [supabase.com](https://supabase.com) (free plan) in region
+   **South America (São Paulo)**. The region can't be changed later.
+2. Authentication → Sign In / Providers: keep **Email** on and turn **Allow new users to
+   sign up** off, so the pilot is invite-only. Optionally turn on **Google** (needs an
+   OAuth client from Google Cloud with the callback URL Supabase shows).
+3. Authentication → URL Configuration: Site URL `https://tabush-web.fly.dev`; add it to
+   the redirect URLs too.
+4. SQL Editor: run [`supabase/migrations/`](../../supabase/migrations/) (or
+   `supabase db push`). It creates `llm_usage` with row-level security and the
+   `consume_llm_request()` function the gateway calls.
+5. Invite users: Authentication → Users → Invite user.
+6. In GitHub: repository **variables** `SUPABASE_URL` (Project URL) and
+   `SUPABASE_ANON_KEY` (the anon / publishable key, public by design), and the
+   repository **secret** `ANTHROPIC_API_KEY`. Then run *Deploy to Fly.io* again.
+
+The daily cap is `TABUSH_LLM_DAILY_LIMIT` in `docker/api/fly.toml` (200 requests per
+user per day; a question takes one request per query round, usually 2 to 4). Usage per
+user is in the `llm_usage` table.
 
 ## Loading data
 
@@ -98,11 +130,10 @@ pg_dump -n risk postgres://tabush:tabush@localhost:5432/tabush \
 ## Not yet
 
 - **TypeDB**: one more app with a volume when the graph is in use.
-- **The assistant on `/ask`**: `TABUSH_LLM_URL` stays empty, so only worked examples
-  run. A public proxy holding our Claude API key needs auth and rate limits first.
 - **Managed database**: running Postgres ourselves (backups, upgrades) is fine for a
   pilot. For paying lenders, move it to a managed Postgres in São Paulo with PostGIS
   and h3-pg (for example AWS RDS in sa-east-1); only `DATABASE_URL` and `POSTGIS_URL`
   change.
-- **Auth**: the app is public, with mock tenants. Put it behind sign-in before any
-  partner data goes in.
+- **Tenants from sign-in**: users sign in, but the institution switcher still shows
+  mock tenants. Next: a user → institution table in Supabase and row-level security on
+  partner data.

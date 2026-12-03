@@ -6,8 +6,8 @@ on:
   workflow_dispatch:
     inputs:
       apps:
-        description: "Apps to deploy (space separated: db martin web)"
-        default: "db martin web"
+        description: "Apps to deploy (space separated: db martin api web)"
+        default: "db martin api web"
         required: true
 
 concurrency:
@@ -23,6 +23,10 @@ jobs:
       FLY_ORG: ${{ vars.FLY_ORG || 'personal' }}
       TABUSH_FLY_PREFIX: ${{ vars.TABUSH_FLY_PREFIX || 'tabush' }}
       APPS: ${{ inputs.apps }}
+      # Sign-in (Supabase, São Paulo) and the assistant; optional. See deploy/fly/README.md.
+      SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+      SUPABASE_ANON_KEY: ${{ vars.SUPABASE_ANON_KEY }}
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
     steps:
       - uses: actions/checkout@v5
       - uses: superfly/flyctl-actions/setup-flyctl@master

@@ -1,0 +1,28 @@
+# The Claude gateway (tabush.api.llm). Private: the web app proxies /llm to
+# <app>.internal:8000. Secrets: ANTHROPIC_API_KEY, SUPABASE_URL, SUPABASE_ANON_KEY,
+# set by deploy/fly/deploy.sh.
+app = "tabush-api"
+primary_region = "gru"
+
+# Built from the repo root: deploy/fly/deploy.sh passes --dockerfile docker/api/Dockerfile.
+
+[env]
+  TABUSH_LLM_DAILY_LIMIT = "200"
+
+[[services]]
+  internal_port = 8000
+  protocol = "tcp"
+  auto_stop_machines = "off"
+  auto_start_machines = false
+  min_machines_running = 1
+
+  [[services.http_checks]]
+    interval = "30s"
+    timeout = "5s"
+    grace_period = "10s"
+    method = "get"
+    path = "/healthz"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "256mb"
