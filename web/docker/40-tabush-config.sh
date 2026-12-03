@@ -9,5 +9,6 @@ window.__TABUSH_CONFIG__ = {
   tilesUrl: "${TABUSH_TILES_URL:-/tiles}",
   openDataUrl: "${TABUSH_OPEN_DATA_URL:-/open}",
   llmUrl: "${TABUSH_LLM_URL:-}",
+  martinUrl: "${TABUSH_MARTIN_URL:-}",
 };
 JS

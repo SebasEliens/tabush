@@ -5,6 +5,7 @@
 #
 #   docker compose up --build            # production-like build on :8080
 #   docker compose --profile dev up      # Vite hot reload on :5173
+#   docker compose up -d db martin       # PostGIS + h3-pg on :5432, Martin tiles on :3000
 
 services:
   web:
@@ -19,6 +20,7 @@ services:
       TABUSH_TILES_URL: "/tiles"  # public data layers; object storage + CDN in the cloud
       TABUSH_OPEN_DATA_URL: "/open"  # GeoParquet 2.0 + graph tables for "Ask the data"
       TABUSH_LLM_URL: ""          # Claude API proxy; empty = assistant off, worked examples only
+      TABUSH_MARTIN_URL: "http://localhost:3000"  # model layers from PostGIS; empty = off
     volumes:
       # Built by the tabush.ingest modules (see web/README.md); never committed.
       - ./data/tiles:/usr/share/nginx/html/tiles:ro
@@ -39,3 +41,38 @@ services:
     env_file:
       - path: .env                    # ANTHROPIC_API_KEY for the /llm proxy
         required: false
+
+  # Source of truth for geometry and model results (PostGIS + h3-pg).
+  db:
+    build:
+      context: ./docker/db
+    environment:
+      POSTGRES_USER: tabush
+      POSTGRES_PASSWORD: tabush       # local only; use a secret store in the cloud
+      POSTGRES_DB: tabush
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tabush"]
+      interval: 5s
+      retries: 20
+
+  # Vector tiles straight from PostGIS tables and functions, e.g.
+  # /land_grab_tiles/{z}/{x}/{y} for the land grab model (risk.land_grab_tiles).
+  martin:
+    image: ghcr.io/maplibre/martin:2.0.0
+    command: ["--config", "/config/martin.yaml"]
+    environment:
+      DATABASE_URL: postgres://tabush:tabush@db:5432/tabush
+    volumes:
+      - ./docker/martin/config.yaml:/config/martin.yaml:ro
+    ports:
+      - "3000:3000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  pgdata:

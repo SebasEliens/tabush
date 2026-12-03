@@ -52,6 +52,9 @@ main { flex: 1; min-height: 0; overflow: auto; }
 .map { position: absolute; inset: 0; }
 .map-overlay { position: absolute; top: var(--space-3); left: var(--space-3); z-index: var(--z-map-controls); display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2); max-width: 300px; }
 .map-overlay .map-card { align-self: stretch; }
+.map-overlay__toggle { box-shadow: var(--shadow-md); }
+.map-overlay__toggle .ui-kbd { margin-left: var(--space-1); }
+.workspace--map-only { grid-template-columns: 1fr; }
 .map-card { background: var(--color-surface); border-radius: var(--radius-md); box-shadow: var(--shadow-md); padding: var(--space-3); }
 .legend { display: flex; flex-direction: column; gap: 6px; font-size: var(--text-xs); color: var(--color-text-secondary); min-width: 210px; }
 .legend__ramp { display: flex; height: 10px; border-radius: var(--radius-full); overflow: hidden; }
@@ -153,7 +156,7 @@ main { flex: 1; min-height: 0; overflow: auto; }
 
 /* Hero illustration is mirrored so the tree frames the right edge and the title sits on open pasture. */
 .hero svg { transform: scaleX(-1); }
-.map-overlay .ui-segmented { background: var(--color-surface); box-shadow: var(--shadow-md); }
+.map-overlay .ui-segmented { align-self: flex-start; }
 
 /* Ask the data */
 .ask__layout { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: var(--space-6); align-items: start; }
@@ -191,3 +194,32 @@ main { flex: 1; min-height: 0; overflow: auto; }
 .ask code, .ask__list code { font-family: var(--font-mono); font-size: 0.92em; background: var(--color-surface-sunken); padding: 0 4px; border-radius: var(--radius-sm); }
 .ask__sql code { background: none; padding: 0; }
 .ask__aside { position: sticky; top: var(--space-6); max-height: calc(100vh - var(--topbar-height) - var(--space-12)); overflow-y: auto; }
+
+/* Land grab model: evidence panel on the right of the map, bars and signal lists */
+.lg-evidence { position: absolute; top: var(--space-3); right: calc(var(--space-3) + 44px); z-index: var(--z-map-controls); width: 340px; max-height: calc(100% - var(--space-6)); display: flex; }
+.lg-evidence .map-card { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+.lg-evidence .ui-map-panel__body { overflow-y: auto; min-height: 0; }
+.lg-evidence__body { padding: 0 var(--space-3) var(--space-3); font-size: var(--text-sm); }
+.lg-evidence__close { position: absolute; top: 4px; right: 36px; }
+.lg-verdict { display: flex; gap: var(--space-2); align-items: flex-start; color: var(--color-text-secondary); }
+.lg-verdict__value { font-size: var(--text-xl); font-weight: var(--weight-semibold); color: var(--color-text); }
+.lg-bars { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.lg-bars li { display: grid; grid-template-columns: 1fr 72px 36px; gap: var(--space-2); align-items: center; font-size: var(--text-xs); }
+.lg-bars__track { position: relative; height: 8px; background: var(--color-surface-sunken); border-radius: var(--radius-full); }
+.lg-bars__track::after { content: ""; position: absolute; left: 50%; top: -2px; bottom: -2px; width: 1px; background: var(--color-border-strong); }
+.lg-bars__fill { position: absolute; top: 0; bottom: 0; border-radius: var(--radius-full); }
+.lg-bars__fill--up { left: 50%; background: var(--risk-4); }
+.lg-bars__fill--down { right: 50%; background: var(--color-success); }
+.lg-bars__value { color: var(--color-text-secondary); }
+.lg-signals { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; font-size: var(--text-xs); }
+.lg-signals li { display: flex; justify-content: space-between; gap: var(--space-2); }
+.lg-signals li > span:first-child { color: var(--color-text-secondary); }
+.lg-signal { color: var(--color-text-secondary); text-align: right; }
+.lg-signal--on { color: var(--color-danger-text); font-weight: var(--weight-medium); }
+.lg-signal--na { color: var(--color-text-muted); font-style: italic; }
+.lg-table { width: 100%; border-collapse: collapse; font-size: var(--text-xs); }
+.lg-table th { text-align: left; font-weight: var(--weight-medium); color: var(--color-text-muted); padding: 2px 0; }
+.lg-table td { padding: 2px 0; border-top: 1px solid var(--color-border); }
+.lg-table th:not(:first-child), .lg-table td:not(:first-child) { text-align: right; }
+.map-overlay { max-height: calc(100% - var(--space-6)); overflow-y: auto; }
+.lg-evidence__id { overflow-wrap: anywhere; }
