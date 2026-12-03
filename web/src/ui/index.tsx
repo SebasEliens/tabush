@@ -225,6 +225,19 @@ export function SearchInput({ value, onChange, placeholder, label }: { value: st
   );
 }
 
+/* Text field -------------------------------------------------------------- */
+// A labelled single-line input. The label is always visible; a hint sits under it.
+export function TextField({ label, hint, className, ...rest }: { label: ReactNode; hint?: ReactNode } & ComponentProps<"input">) {
+  const id = useId();
+  return (
+    <div className={cx("ui-field", className)}>
+      <label className="ui-field__label" htmlFor={id}>{label}</label>
+      <input id={id} className="ui-field__input" aria-describedby={hint ? `${id}-hint` : undefined} {...rest} />
+      {hint && <div id={`${id}-hint`} className="ui-field__hint">{hint}</div>}
+    </div>
+  );
+}
+
 export const Kbd = ({ children }: { children: ReactNode }) => <kbd className="ui-kbd">{children}</kbd>;
 
 export function Select({ className, ...rest }: ComponentProps<"select">) {

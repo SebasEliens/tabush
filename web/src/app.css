@@ -223,3 +223,17 @@ main { flex: 1; min-height: 0; overflow: auto; }
 .lg-table th:not(:first-child), .lg-table td:not(:first-child) { text-align: right; }
 .map-overlay { max-height: calc(100% - var(--space-6)); overflow-y: auto; }
 .lg-evidence__id { overflow-wrap: anywhere; }
+
+/* Sign-in: one centred card, the landscape as the brand moment ------------- */
+.signin { min-height: 100vh; display: grid; place-items: center; padding: var(--space-6); background: var(--color-bg); }
+.signin__card { width: min(420px, 100%); overflow: hidden; }
+.signin__art { display: block; }
+.signin__body { display: flex; flex-direction: column; gap: var(--space-5); padding: var(--space-6); }
+.signin__body .ui-button { width: 100%; justify-content: center; }
+.signin__title { font-family: var(--font-display); font-size: var(--text-2xl); font-weight: var(--weight-bold); line-height: 1.15; }
+.signin__lead { color: var(--color-text-secondary); }
+.signin__or { display: flex; align-items: center; gap: var(--space-3); color: var(--color-text-muted); font-size: var(--text-sm); }
+.signin__or::before, .signin__or::after { content: ""; flex: 1; border-top: 1px solid var(--color-border); }
+.signin__note { display: flex; gap: var(--space-2); align-items: flex-start; color: var(--color-text-secondary); font-size: var(--text-xs); }
+.signin__note svg { flex: none; margin-top: 2px; }
+.topbar__user { display: flex; align-items: center; gap: var(--space-1); color: var(--color-text-on-brand-muted); font-size: var(--text-sm); }

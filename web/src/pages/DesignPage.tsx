@@ -2,7 +2,7 @@
 // they actually render, so reviews happen against the real thing.
 import { useState } from "react";
 import { Download, Leaf, Plus, ShieldCheck, Thermometer, Trash2 } from "lucide-react";
-import { Badge, Button, Callout, Card, Disclosure, EmptyState, Kbd, MapPanel, Meter, SearchInput, SegmentedControl, Stat, StatusBadge, Switch } from "../ui";
+import { Badge, Button, Callout, Card, Disclosure, EmptyState, Kbd, MapPanel, Meter, SearchInput, SegmentedControl, Stat, StatusBadge, Switch, TextField } from "../ui";
 import { Landscape } from "../ui/Landscape";
 import { Logo } from "../ui/Logo";
 
@@ -107,6 +107,7 @@ export function DesignPage() {
         <Card title="Inputs and data">
           <div className="stack-4">
             <SearchInput label="Search" placeholder="Search name or CAR code" value={q} onChange={setQ} />
+            <TextField label="Work email" type="email" placeholder="name@cooperativa.coop.br" hint="We send a one-time sign-in link." />
             <SegmentedControl label="Colour by" value={seg} onChange={setSeg} options={[{ value: "risk", label: "Climate risk", icon: Thermometer }, { value: "compliance", label: "Compliance", icon: ShieldCheck }]} />
             <div className="stack-2">
               <Meter label="Drought" value={0.82} />

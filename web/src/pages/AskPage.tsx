@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Database as DatabaseIcon, MessageSquareText, Network, Sparkles, Tags } from "lucide-react";
-import { ask, llmAvailable, MODEL, newConversation, type Conversation, type Step } from "../ask/agent";
+import { ask, errorText, llmAvailable, MODEL, newConversation, type Conversation, type Step } from "../ask/agent";
 import { openDatabase, type Database, type QueryResult } from "../ask/db";
 import { fetchExamples, fetchModel, tablesIn, type Example, type SemanticModel } from "../ask/semantic";
+import { authEnabled, authHeaders } from "../auth";
 import { config } from "../config";
 import { dateLong } from "../format";
 import { Badge, Button, Callout, Card, Disclosure, EmptyState, Eyebrow, Skeleton } from "../ui";
@@ -44,7 +45,8 @@ export function AskPage() {
   useEffect(() => {
     if (!llmAvailable()) return;
     // The proxy answers 503 when no API key is configured.
-    fetch(new URL(`${config.llmUrl.replace(/\/$/, "")}/v1/models?limit=1`, window.location.href))
+    authHeaders()
+      .then((headers) => fetch(new URL(`${config.llmUrl.replace(/\/$/, "")}/v1/models?limit=1`, window.location.href), { headers }))
       .then((r) => setLlm(r.ok ? "on" : "off"))
       .catch(() => setLlm("off"));
   }, []);
@@ -79,7 +81,7 @@ export function AskPage() {
       update(i, (t) => ({ ...t, pending: false }));
     } catch (e) {
       conv.current = newConversation(); // a half-finished exchange can't be continued
-      update(i, (t) => ({ ...t, pending: false, error: e instanceof Error ? e.message : String(e) }));
+      update(i, (t) => ({ ...t, pending: false, error: errorText(e) }));
     }
   }
 
@@ -106,8 +108,12 @@ export function AskPage() {
           )}
           {llm === "off" && !loadError && (
             <Callout tone="info" title="The assistant is not connected">
-              Set <code>ANTHROPIC_API_KEY</code> in <code>.env</code> and restart the web server to ask your own questions. The worked
-              examples below still run their reference query on the live data.
+              {authEnabled ? (
+                <>The assistant is off on this server right now.</>
+              ) : (
+                <>Set <code>ANTHROPIC_API_KEY</code> in <code>.env</code> and restart the web server to ask your own questions.</>
+              )}{" "}
+              The worked examples below still run their reference query on the live data.
             </Callout>
           )}
 
