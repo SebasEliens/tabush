@@ -10,6 +10,8 @@ window.__TABUSH_CONFIG__ = {
   openDataUrl: "${TABUSH_OPEN_DATA_URL:-/open}",
   llmUrl: "${TABUSH_LLM_URL:-}",
   martinUrl: "${TABUSH_MARTIN_URL:-}",
+  supabaseUrl: "${TABUSH_SUPABASE_URL:-}",
+  supabaseAnonKey: "${TABUSH_SUPABASE_ANON_KEY:-}",
 };
 JS
 
@@ -19,7 +21,7 @@ conf=/etc/nginx/tabush.d/data.conf
 resolver="${TABUSH_DNS_RESOLVER:-$(awk '/^nameserver/ { print $2; exit }' /etc/resolv.conf)}"
 case "$resolver" in *:*) resolver="[$resolver]" ;; esac
 
-if [ -n "${TABUSH_DATA_UPSTREAM:-}${TABUSH_MARTIN_UPSTREAM:-}" ]; then
+if [ -n "${TABUSH_DATA_UPSTREAM:-}${TABUSH_MARTIN_UPSTREAM:-}${TABUSH_LLM_UPSTREAM:-}" ]; then
   echo "resolver $resolver valid=30s;" > "$conf"
 else
   : > "$conf"
@@ -69,6 +71,22 @@ location /martin/ {
   proxy_pass \$martin_upstream;
   proxy_http_version 1.1;
   add_header Cache-Control "public, max-age=300";
+}
+NGINX
+fi
+
+if [ -n "${TABUSH_LLM_UPSTREAM:-}" ]; then
+  # The Claude gateway (tabush.api.llm) on the private network, e.g.
+  # http://tabush-api.internal:8000. It checks the user's sign-in and adds the API key.
+  cat >> "$conf" <<NGINX
+location /llm/ {
+  set \$llm_upstream "$TABUSH_LLM_UPSTREAM";
+  rewrite ^/llm/(.*)\$ /\$1 break;
+  proxy_pass \$llm_upstream;
+  proxy_http_version 1.1;
+  proxy_read_timeout 600s;
+  client_max_body_size 20m;
+  add_header Cache-Control "no-store";
 }
 NGINX
 fi
