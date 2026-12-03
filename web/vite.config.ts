@@ -22,6 +22,13 @@ export default defineConfig(({ mode }) => {
         },
       }
     : {};
+  // Model layers come from PostGIS through Martin (docker compose up -d db martin).
+  const martin: Record<string, ProxyOptions> = {
+    "/martin": {
+      target: env.TABUSH_MARTIN_TARGET || "http://localhost:3000",
+      rewrite: (path) => path.replace(/^\/martin/, ""),
+    },
+  };
   const mounts = (server: { middlewares: Connect.Server }) => {
     server.middlewares.use("/tiles", serve("../data/tiles"));
     server.middlewares.use("/open", serve(env.TABUSH_OPEN_DIR || "../data/open"));
@@ -44,7 +51,7 @@ export default defineConfig(({ mode }) => {
       },
     ],
     optimizeDeps: { exclude: ["@duckdb/duckdb-wasm"] },
-    server: { host: true, port: 5173, proxy: llm },
-    preview: { proxy: llm },
+    server: { host: true, port: 5173, proxy: { ...llm, ...martin } },
+    preview: { proxy: { ...llm, ...martin } },
   };
 });

@@ -6,6 +6,8 @@ import { tenureDataMode, usePublicLayerMeta, type PublicLayerId, type PublicLaye
 import type { PortfolioSummary, RuralProperty, Territory } from "../api/types";
 import { MapView, type ColorBy } from "../components/MapView";
 import { PublicLayersLegend } from "../components/PublicLayersLegend";
+import { CellEvidencePanel, LandGrabLegend } from "../components/LandGrabPanels";
+import { useLandGrabMeta, type CellProps, type Measure } from "../api/landGrab";
 import { PanelWelcome, PropertyPanel } from "../components/PropertyPanel";
 import { riskRamp } from "../design/tokens";
 import { statusText, statusTone, worstSeverity } from "../format";
@@ -22,7 +24,12 @@ export function PropertiesPage() {
   const mode = tenureDataMode(layerMeta);
   const showMock = mode === "mock";
   const [panelsHidden, setPanelsHidden] = useStoredState("tabush.map.panelsHidden", false);
-  const [panelOpen, setPanelOpen] = useStoredState<Record<"colours" | "tenure", boolean>>("tabush.map.panelOpen", { colours: true, tenure: true });
+  const [panelOpen, setPanelOpen] = useStoredState<Record<"colours" | "tenure" | "landGrab" | "evidence", boolean>>("tabush.map.panelOpen", { colours: true, tenure: true, landGrab: true, evidence: true });
+  const open = (k: keyof typeof panelOpen) => panelOpen[k] ?? true;
+  const landGrabMeta = useLandGrabMeta();
+  const [landGrabVisible, setLandGrabVisible] = useStoredState("tabush.map.landGrab", true);
+  const [measure, setMeasure] = useStoredState<Measure>("tabush.map.landGrabMeasure", "grab");
+  const [cell, setCell] = useState<CellProps>();
   const [visibleLayers, setVisibleLayers] = useState<Record<PublicLayerId, boolean>>({ protected_areas: true, indigenous_lands: true, rural_properties: true });
   const [focus, setFocus] = useState<{ bbox: [number, number, number, number] }>();
   const [query, setQuery] = useState("");
@@ -50,6 +57,11 @@ export function PropertiesPage() {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [setPanelsHidden]);
+
+  // Open on the whole modelled area, so the map is seen in full first.
+  useEffect(() => {
+    if (landGrabMeta) setFocus({ bbox: landGrabMeta.bbox });
+  }, [landGrabMeta]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -111,6 +123,9 @@ export function PropertiesPage() {
           visibleLayers={visibleLayers}
           focus={focus}
           onSelect={setSelected}
+          landGrab={landGrabMeta ? { visible: landGrabVisible, measure } : undefined}
+          selectedCell={cell?.h3}
+          onCellSelect={setCell}
         />
         <div className="map-overlay">
           <Button
@@ -156,16 +171,37 @@ export function PropertiesPage() {
             </MapPanel>
           )}
           {!panelsHidden && (
+            <LandGrabLegend
+              meta={landGrabMeta}
+              visible={landGrabVisible}
+              onVisible={setLandGrabVisible}
+              measure={measure}
+              onMeasure={setMeasure}
+              open={open("landGrab")}
+              onOpenChange={(o) => setPanelOpen((p) => ({ ...p, landGrab: o }))}
+              onFocus={(bbox) => setFocus({ bbox })}
+            />
+          )}
+          {!panelsHidden && (
             <PublicLayersLegend
               meta={layerMeta}
               visible={visibleLayers}
               onToggle={(id, on) => setVisibleLayers((v) => ({ ...v, [id]: on }))}
               onFocus={(bbox) => setFocus({ bbox })}
-              open={panelOpen.tenure}
+              open={open("tenure")}
               onOpenChange={(open) => setPanelOpen((p) => ({ ...p, tenure: open }))}
             />
           )}
         </div>
+        {!panelsHidden && cell && landGrabMeta && landGrabVisible && (
+          <CellEvidencePanel
+            cell={cell}
+            meta={landGrabMeta}
+            open={open("evidence")}
+            onOpenChange={(o) => setPanelOpen((p) => ({ ...p, evidence: o }))}
+            onClose={() => setCell(undefined)}
+          />
+        )}
       </div>
 
       {showMock && (current ? <PropertyPanel p={current} onClose={() => setSelected(undefined)} /> : <PanelWelcome summary={summary} tenantName={tenant?.name} />)}

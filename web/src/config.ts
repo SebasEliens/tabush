@@ -8,6 +8,9 @@ export interface RuntimeConfig {
   /** Anthropic-compatible endpoint for the talk-to-the-data assistant; empty = off. The
    *  endpoint adds the API key, so the key never reaches the browser. */
   llmUrl: string;
+  /** Martin tile server for model layers read from PostGIS (e.g. the land grab model);
+   *  empty = model layers off. */
+  martinUrl: string;
 }
 
 declare global {
@@ -22,5 +25,6 @@ export const config: RuntimeConfig = {
   tilesUrl: "/tiles",
   openDataUrl: "/open",
   llmUrl: "/llm",
+  martinUrl: "/martin",
   ...window.__TABUSH_CONFIG__,
 };

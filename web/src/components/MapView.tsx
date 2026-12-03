@@ -8,6 +8,7 @@ import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
 import { config } from "../config";
 import { PUBLIC_LAYER_STACK, tilesUrl, type PublicLayerId, type PublicLayerMeta, type TenureFlag } from "../api/publicLayers";
 import type { RuralProperty, Territory } from "../api/types";
+import { martinTilesUrl, type CellProps, type Measure } from "../api/landGrab";
 import { carStatusText, carTypeText, dateLong, hectares, sizeClassText, statusText, tenureFlagText, worstSeverity } from "../format";
 import { highlight, ink, notAssessedColor, parcelOutline, protectedColor, riskRamp, statusColor, territoryColor } from "../design/tokens";
 
@@ -43,6 +44,10 @@ interface Props {
   /** Fly to these lon/lat bounds; a new object each time the user asks. */
   focus?: { bbox: [number, number, number, number] };
   onSelect: (carCode: string) => void;
+  /** Land grab model layer from Martin; undefined = not available. */
+  landGrab?: { visible: boolean; measure: Measure };
+  selectedCell?: string;
+  onCellSelect?: (cell: CellProps | undefined) => void;
 }
 
 function toFC(properties: RuralProperty[]): GeoJSON.FeatureCollection {
@@ -65,11 +70,13 @@ const complianceColor: maplibregl.ExpressionSpecification = [
   "match", ["get", "status"], "block", statusColor.block, "warn", statusColor.warn, statusColor.ok,
 ];
 
-export function MapView({ properties, territories, selected, colorBy, publicLayers, visibleLayers, focus, onSelect }: Props) {
+export function MapView({ properties, territories, selected, colorBy, publicLayers, visibleLayers, focus, onSelect, landGrab, selectedCell, onCellSelect }: Props) {
   const ref = useRef<HTMLDivElement>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
   const onSelectRef = useRef(onSelect);
   onSelectRef.current = onSelect;
+  const onCellRef = useRef(onCellSelect);
+  onCellRef.current = onCellSelect;
 
   useEffect(() => {
     const map = new maplibregl.Map({
@@ -114,6 +121,7 @@ export function MapView({ properties, territories, selected, colorBy, publicLaye
       });
       addPublicHover(map);
       mapRef.current = map;
+      if (import.meta.env.DEV) (window as unknown as { __tabushMap?: maplibregl.Map }).__tabushMap = map; // e2e and screenshots
     });
     return () => {
       mapRef.current = null;
@@ -140,7 +148,19 @@ export function MapView({ properties, territories, selected, colorBy, publicLaye
   }, [publicLayers, visibleLayers]);
 
   useWhenReady(mapRef, (map) => {
-    if (focus) map.fitBounds([[focus.bbox[0], focus.bbox[1]], [focus.bbox[2], focus.bbox[3]]], { padding: 40, duration: 900 });
+    if (!landGrab) return;
+    if (!map.getSource("land_grab")) addLandGrabLayer(map, (cell) => onCellRef.current?.(cell));
+    for (const id of LAND_GRAB_LAYERS) map.setLayoutProperty(id, "visibility", landGrab.visible ? "visible" : "none");
+    map.setPaintProperty("land-grab-fill", "fill-color", cellColor(landGrab.measure));
+    map.setPaintProperty("land-grab-fill", "fill-opacity", cellOpacity(landGrab.measure));
+  }, [landGrab?.visible, landGrab?.measure, !!landGrab]);
+
+  useWhenReady(mapRef, (map) => {
+    if (map.getLayer("land-grab-selected")) map.setFilter("land-grab-selected", ["==", ["get", "h3"], selectedCell ?? ""]);
+  }, [selectedCell, !!landGrab]);
+
+  useWhenReady(mapRef, (map) => {
+    if (focus) map.fitBounds([[focus.bbox[0], focus.bbox[1]], [focus.bbox[2], focus.bbox[3]]], { padding: { top: 40, bottom: 40, right: 60, left: 340 }, duration: 900 }); // left: room for the panels
   }, [focus]);
 
   useWhenReady(mapRef, (map) => {
@@ -160,6 +180,37 @@ export function MapView({ properties, territories, selected, colorBy, publicLaye
   }, [selected, properties]);
 
   return <div ref={ref} className="map" />;
+}
+
+// Land grab model: H3 cells from PostGIS via Martin. Parent cells (res 6/7) at low
+// zoom so the whole municipality is light to draw; res 8 cells with evidence from z10.
+const LAND_GRAB_LAYERS = ["land-grab-fill", "land-grab-line", "land-grab-selected"];
+const cellValue = (m: Measure): maplibregl.ExpressionSpecification => ["to-number", ["get", m === "grab" ? "p_grab" : "p_clear"], 0];
+// The clearing forecast is a yearly probability, so its scale tops out lower.
+const cellStops = (m: Measure) => (m === "grab" ? [0.05, 0.2, 0.4, 0.6, 0.8] : [0.01, 0.04, 0.08, 0.15, 0.3]);
+const cellColor = (m: Measure): maplibregl.ExpressionSpecification => [
+  "interpolate", ["linear"], cellValue(m), ...cellStops(m).flatMap((s, i) => [s, riskRamp[i]]),
+] as maplibregl.ExpressionSpecification;
+const cellOpacity = (m: Measure): maplibregl.ExpressionSpecification => {
+  const s = cellStops(m);
+  return ["interpolate", ["linear"], cellValue(m), 0, 0.0, s[0], 0.25, s[2], 0.6, s[4], 0.8];
+};
+export const landGrabStops = cellStops;
+
+function addLandGrabLayer(map: maplibregl.Map, onCell: (cell: CellProps | undefined) => void) {
+  map.addSource("land_grab", { type: "vector", tiles: [martinTilesUrl()], minzoom: 0, maxzoom: 14, attribution: "Tabush land grab model (research preview)" });
+  const before = ["protected-areas-fill", "indigenous-lands-fill", "rural-properties-fill", "territories-fill"].find((l) => map.getLayer(l));
+  const base = { source: "land_grab", "source-layer": "land_grab" };
+  map.addLayer({ ...base, id: "land-grab-fill", type: "fill", paint: { "fill-color": cellColor("grab"), "fill-opacity": cellOpacity("grab") } } as maplibregl.LayerSpecification, before);
+  map.addLayer({ ...base, id: "land-grab-line", type: "line", minzoom: 11, paint: { "line-color": parcelOutline, "line-width": 0.3, "line-opacity": 0.5 } } as maplibregl.LayerSpecification, before);
+  map.addLayer({ ...base, id: "land-grab-selected", type: "line", filter: ["==", ["get", "h3"], ""], paint: { "line-color": ink, "line-width": 3 } } as maplibregl.LayerSpecification);
+  map.on("click", (e) => {
+    if (map.getLayoutProperty("land-grab-fill", "visibility") === "none") return;
+    const f = map.queryRenderedFeatures(e.point, { layers: ["land-grab-fill"] })[0];
+    onCell(f ? (f.properties as unknown as CellProps) : undefined);
+  });
+  map.on("mouseenter", "land-grab-fill", () => (map.getCanvas().style.cursor = "pointer"));
+  map.on("mouseleave", "land-grab-fill", () => (map.getCanvas().style.cursor = ""));
 }
 
 // Public land-tenure layers, drawn under the tenant's parcels in a fixed
