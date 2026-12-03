@@ -1,0 +1,10 @@
+# Build context for docker/pipeline (repo root). Data never goes into an image.
+data/
+.git/
+.venv/
+**/node_modules/
+**/__pycache__/
+web/dist/
+docs-site/dist/
+notebooks/
+.env
