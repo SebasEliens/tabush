@@ -1,0 +1,30 @@
+# Run one ingest or model step on a Fly Machine in São Paulo, where Brazil-only sources
+# (CNFP, SIGEF) answer, with data on a volume in Brazil. Outputs for the map are
+# published to the public bucket. See deploy/fly/README.md.
+name: Pipeline step on Fly.io
+
+on:
+  workflow_dispatch:
+    inputs:
+      command:
+        description: "Command, e.g. python -m tabush.ingest.car --municipio 1507300"
+        required: true
+
+concurrency:
+  group: fly-pipeline   # one step at a time: they share the data volume
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    environment: production
+    timeout-minutes: 480
+    env:
+      FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+      TABUSH_FLY_PREFIX: ${{ vars.TABUSH_FLY_PREFIX || 'tabush' }}
+      COMMAND: ${{ inputs.command }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: superfly/flyctl-actions/setup-flyctl@master
+      # Word-split on purpose: the command is typed by a repo admin, never by a PR.
+      - run: deploy/fly/run-pipeline.sh $COMMAND
