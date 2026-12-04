@@ -1,4 +1,5 @@
 import Anthropic from "@anthropic-ai/sdk";
+import { authHeaders } from "../auth";
 import { config } from "../config";
 import type { Database, QueryResult } from "./db";
 import type { Example, SemanticModel } from "./semantic";
@@ -19,6 +20,15 @@ export function llmAvailable(): boolean {
   return Boolean(config.llmUrl);
 }
 
+/** A readable message for a failed request: the API's own message, not its raw JSON. */
+export function errorText(e: unknown): string {
+  if (e instanceof Anthropic.APIError) {
+    const body = e.error as { error?: { message?: string } } | undefined;
+    if (body?.error?.message) return body.error.message;
+  }
+  return e instanceof Error ? e.message : String(e);
+}
+
 let client: Anthropic | undefined;
 function getClient(): Anthropic {
   client ??= new Anthropic({
@@ -26,6 +36,12 @@ function getClient(): Anthropic {
     apiKey: "added-by-proxy", // the proxy replaces it; no real key is ever in the browser
     dangerouslyAllowBrowser: true,
     maxRetries: 1,
+    // With sign-in on, the gateway needs the user's session to check it and count usage.
+    fetch: async (url, init) => {
+      const headers = new Headers(init?.headers);
+      for (const [k, v] of Object.entries(await authHeaders())) headers.set(k, v);
+      return fetch(url, { ...init, headers });
+    },
   });
   return client;
 }

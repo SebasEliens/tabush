@@ -86,6 +86,14 @@ npm run e2e:llm    # @llm golden questions against the real model (needs ANTHROP
 - **API contract first.** `src/api/types.ts` defines the `TabushApi`
   interface the backend will implement; `src/api/mock/` is a stand-in.
   An empty `TABUSH_API_URL` selects the mock.
+- **Proxies, optional.** With `TABUSH_DATA_UPSTREAM` set, nginx serves `/tiles` and
+  `/open` from that bucket URL instead of local files; with `TABUSH_MARTIN_UPSTREAM`,
+  it proxies `/martin` to Martin. Same origin for the browser, so no CORS setup. Used
+  by the Fly.io deploy ([deploy/fly/README.md](../deploy/fly/README.md)).
+- **Sign-in, optional.** With `TABUSH_SUPABASE_URL` and `TABUSH_SUPABASE_ANON_KEY`, the
+  app shows a sign-in page (Supabase magic link or Google) until there is a session, and
+  "Ask the data" sends the user's token to the Claude gateway (`tabush.api.llm`), which
+  caps use per user. Empty = no sign-in, as in local dev and the docs site's mock.
 - **Basemap.** Defaults to OpenStreetMap raster tiles; point
   `TABUSH_MAP_STYLE_URL` at any MapLibre style (e.g. self-hosted PMTiles).
 - **Multi-tenancy.** The institution switcher shows that each tenant only

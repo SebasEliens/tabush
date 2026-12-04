@@ -11,6 +11,11 @@ export interface RuntimeConfig {
   /** Martin tile server for model layers read from PostGIS (e.g. the land grab model);
    *  empty = model layers off. */
   martinUrl: string;
+  /** Supabase project URL for sign-in (São Paulo region); empty = no sign-in (local dev,
+   *  the docs site's mock). */
+  supabaseUrl: string;
+  /** Supabase anon (publishable) key. Public by design: row-level security protects data. */
+  supabaseAnonKey: string;
 }
 
 declare global {
@@ -26,5 +31,7 @@ export const config: RuntimeConfig = {
   openDataUrl: "/open",
   llmUrl: "/llm",
   martinUrl: "/martin",
+  supabaseUrl: "",
+  supabaseAnonKey: "",
   ...window.__TABUSH_CONFIG__,
 };

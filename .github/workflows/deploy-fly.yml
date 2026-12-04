@@ -1,0 +1,33 @@
+# Deploy to Fly.io (São Paulo). Manual for now: Actions > Deploy to Fly.io > Run workflow.
+# Needs the repository secret FLY_API_TOKEN (fly tokens create org). See deploy/fly/README.md.
+name: Deploy to Fly.io
+
+on:
+  workflow_dispatch:
+    inputs:
+      apps:
+        description: "Apps to deploy (space separated: db martin api web)"
+        default: "db martin api web"
+        required: true
+
+concurrency:
+  group: fly-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: production
+    env:
+      FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+      FLY_ORG: ${{ vars.FLY_ORG || 'personal' }}
+      TABUSH_FLY_PREFIX: ${{ vars.TABUSH_FLY_PREFIX || 'tabush' }}
+      APPS: ${{ inputs.apps }}
+      # Sign-in (Supabase, São Paulo) and the assistant; optional. See deploy/fly/README.md.
+      SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+      SUPABASE_ANON_KEY: ${{ vars.SUPABASE_ANON_KEY }}
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: superfly/flyctl-actions/setup-flyctl@master
+      - run: deploy/fly/deploy.sh $APPS

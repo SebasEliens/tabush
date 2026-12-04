@@ -1,0 +1,36 @@
+# PostGIS + h3-pg on a Fly volume in São Paulo. Private: reachable only on the Fly
+# private network as <app>.internal:5432. Deployed by deploy/fly/deploy.sh.
+app = "tabush-db"
+primary_region = "gru"
+
+[build]
+  dockerfile = "Dockerfile"
+
+[env]
+  POSTGRES_USER = "tabush"
+  POSTGRES_DB = "tabush"
+  # The volume root holds lost+found, so the cluster lives in a subdirectory.
+  PGDATA = "/var/lib/postgresql/data/pgdata"
+
+[mounts]
+  source = "pgdata"
+  destination = "/var/lib/postgresql/data"
+  snapshot_retention = 14
+
+# No [http_service]: the database is never exposed to the internet. Use
+# `fly proxy 15432:5432 -a tabush-db` to reach it from a laptop.
+[[services]]
+  internal_port = 5432
+  protocol = "tcp"
+  auto_stop_machines = "off"
+  auto_start_machines = false
+  min_machines_running = 1
+
+  [[services.tcp_checks]]
+    interval = "15s"
+    timeout = "5s"
+    grace_period = "30s"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "1gb"

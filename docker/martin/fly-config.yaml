@@ -1,0 +1,8 @@
+# Same as config.yaml, for Fly.io: listens on IPv6 too (the Fly private network is
+# IPv6-only) and has no web UI, since only the web app's /martin proxy reaches it.
+listen_addresses: "[::]:3000"
+web_ui: disable
+postgres:
+  connection_string: ${DATABASE_URL}
+  auto_publish:
+    from_schemas: [risk]

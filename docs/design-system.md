@@ -110,6 +110,7 @@ paint) are mirrored in `tokens.ts`; keep both in sync.
 | `MapPanel` | A floating card over the map (legends, layer switches, the evidence for a clicked cell). Its title row folds it away; the map's "Hide panels" button or the H key hides every panel at once. Both choices are remembered. Data panels open on the right so the legend column on the left stays put. |
 | `Disclosure` | Details on demand. |
 | `SearchInput`, `Select`, `Kbd` | Inputs; `/` shortcut built in. |
+| `TextField` | A labelled form input (sign-in email). The label is always visible, never only a placeholder; an optional hint sits under it. |
 | `EmptyState`, `Skeleton` | Nothing to show (say why and what next); loading. |
 | `Landscape`, `Logo` | Brand moments. |
 

@@ -7,4 +7,6 @@ window.__TABUSH_CONFIG__ = {
   openDataUrl: "/open", // open data files for talk-to-the-data; see data/open
   llmUrl: "/llm",      // Claude API proxy that adds ANTHROPIC_API_KEY (vite dev/preview)
   martinUrl: "/martin", // Martin tiles from PostGIS (vite proxies to TABUSH_MARTIN_TARGET)
+  supabaseUrl: "",     // empty = no sign-in; set with supabaseAnonKey to test sign-in locally
+  supabaseAnonKey: "",
 };

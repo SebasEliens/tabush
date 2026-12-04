@@ -109,6 +109,17 @@
 .ui-disclosure__meta { color: var(--color-text-muted); font-weight: var(--weight-regular); font-size: var(--text-sm); margin-left: auto; margin-right: var(--space-2); }
 .ui-disclosure__body { padding-bottom: var(--space-4); }
 
+/* Text field ------------------------------------------------------------ */
+.ui-field { display: flex; flex-direction: column; gap: var(--space-1); }
+.ui-field__label { font-size: var(--text-sm); font-weight: var(--weight-medium); color: var(--color-text); }
+.ui-field__input {
+  height: 40px; padding: 0 var(--space-3); font: inherit; color: var(--color-text);
+  border: 1px solid var(--color-border-strong); border-radius: var(--radius-md); background: var(--color-surface);
+}
+.ui-field__input::placeholder { color: var(--color-text-muted); }
+.ui-field__input:focus-visible { outline: none; border-color: var(--color-focus); box-shadow: var(--ring-focus); }
+.ui-field__hint { font-size: var(--text-xs); color: var(--color-text-secondary); }
+
 /* Search input ---------------------------------------------------------- */
 .ui-search { position: relative; display: flex; align-items: center; }
 .ui-search svg { position: absolute; left: var(--space-3); color: var(--color-text-muted); pointer-events: none; }

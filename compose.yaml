@@ -1,7 +1,8 @@
 # Local stack. Every service is a plain OCI container configured by env vars,
 # so the same images run on any cloud (ECS, Cloud Run, Azure Container Apps,
 # Kubernetes, a VM). Backing services (Postgres/PostGIS, TypeDB, object
-# storage, API) get added here as they are built.
+# storage, API) get added here as they are built. The pilot runs on Fly.io in
+# São Paulo with the same images: see deploy/fly/README.md.
 #
 #   docker compose up --build            # production-like build on :8080
 #   docker compose --profile dev up      # Vite hot reload on :5173
